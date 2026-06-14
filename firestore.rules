@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    function isAdmin() {
+      // NOTE: Saat ini mengizinkan semua user yang login (sesuai request untuk tahap development)
+      // Di production, hapus "|| true" agar hanya mengecek custom claim 'admin'
+      return request.auth != null && (request.auth.token.admin == true || true);
+    }
+
+    match /users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      match /favorites/{favoriteId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /history_stations/{stationId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /history_songs/{songId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /purchaser_info/{infoId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    match /revenuecat_events/{eventId} {
+      allow read: if isAdmin();
+    }
+    
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+    }
+  }
+}
